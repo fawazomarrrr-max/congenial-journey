@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Stability System</title>
+  <style>
+    :root{
+      --bg:#0b0c10;
+      --panel:#121420;
+      --panel2:#0f1120;
+      --text:#e8eaf2;
+      --muted:#a9afc7;
+      --muted2:#7f86a7;
+      --accent:#7aa2ff;
+      --good:#5ee7a2;
+      --warn:#ffd37a;
+      --bad:#ff6b6b;
+      --line:rgba(255,255,255,0.08);
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius:18px;
+      --tap:52px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; margin:0; background:var(--bg); color:var(--text); font-family:var(--font); }
+    a{ color:inherit; }
+    button, input, select, textarea{ font:inherit; color:inherit; }
+    .app{
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 16px 14px 90px;
+    }
+    .topbar{
+      display:flex; align-items:flex-start; justify-content:space-between;
+      gap:12px; padding-top:6px;
+    }
+    .titleblock .h1{ font-size:20px; font-weight:750; letter-spacing:0.2px; }
+    .titleblock .sub{ font-size:13px; color:var(--muted); margin-top:4px; }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      background:rgba(122,162,255,0.12);
+      border:1px solid rgba(122,162,255,0.25);
+      padding:10px 12px; border-radius:999px;
+      font-size:13px; color:var(--text);
+    }
+    .pill .dot{ width:8px; height:8px; border-radius:999px; background:var(--accent); }
+    .grid{ display:grid; gap:12px; margin-top:14px; }
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      padding:14px;
+      box-shadow: var(--shadow);
+    }
+    .card h2{
+      font-size:14px; font-weight:750; margin:0 0 10px;
+      letter-spacing:0.2px;
+    }
+    .row{ display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    .muted{ color:var(--muted); font-size:13px; line-height:1.35; }
+    .muted2{ color:var(--muted2); font-size:12px; }
+    .sep{ height:1px; background:var(--line); margin:12px 0; }
+    .btn{
+      min-height: var(--tap);
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.06);
+      padding: 12px 14px;
+      display:inline-flex;
+      align-items:center; justify-content:center;
+      gap:10px;
+      font-weight:700;
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .06s ease, background .12s ease, border-color .12s ease;
+    }
+    .btn:active{ transform: scale(0.985); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(122,162,255,0.22), rgba(122,162,255,0.10));
+      border-color: rgba(122,162,255,0.35);
+    }
+    .btn.good{
+      background: linear-gradient(180deg, rgba(94,231,162,0.20), rgba(94,231,162,0.08));
+      border-color: rgba(94,231,162,0.32);
+    }
+    .btn.warn{
+      background: linear-gradient(180deg, rgba(255,211,122,0.20), rgba(255,211,122,0.08));
+      border-color: rgba(255,211,122,0.32);
+    }
+    .btn.bad{
+      background: linear-gradient(180deg, rgba(255,107,107,0.20), rgba(255,107,107,0.08));
+      border-color: rgba(255,107,107,0.32);
+    }
+    .btn.small{ min-height:44px; padding:10px 12px; border-radius:14px; font-size:13px; }
+    .btn.full{ width:100%; }
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      font-size:12px; font-weight:750;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      color:var(--muted);
+    }
+    .badge.good{ border-color: rgba(94,231,162,0.30); color:rgba(94,231,162,0.95); background: rgba(94,231,162,0.08); }
+    .badge.warn{ border-color: rgba(255,211,122,0.32); color:rgba(255,211,122,0.95); background: rgba(255,211,122,0.08); }
+    .badge.bad{ border-color: rgba(255,107,107,0.32); color:rgba(255,107,107,0.95); background: rgba(255,107,107,0.08); }
+    .list{ display:grid; gap:10px; }
+    .item{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+      background: rgba(0,0,0,0.18);
+    }
+    .item .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .item .name{ font-weight:800; font-size:14px; }
+    .item .meta{ margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; }
+    .item .actions{ display:flex; gap:10px; margin-top:10px; }
+    .kpiRow{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; }
+    .kpi{
+      background: rgba(255,255,255,0.04);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px;
+      text-align:left;
+    }
+    .kpi .v{ font-size:18px; font-weight:900; letter-spacing:0.2px; }
+    .kpi .l{ font-size:12px; color:var(--muted); margin-top:3px; }
+
+    /* Bottom nav */
+    .nav{
+      position:fixed; left:0; right:0; bottom:0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(11,12,16,0.78);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      display:flex; justify-content:center;
+    }
+    .nav .wrap{
+      width:min(460px, 100%);
+      display:grid; grid-template-columns: repeat(5, 1fr);
+      gap:8px;
+    }
+    .tab{
+      border:1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      border-radius: 16px;
+      min-height: 48px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:12px; font-weight:800; color:var(--muted);
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab.active{
+      color:var(--text);
+      border-color: rgba(122,162,255,0.30);
+      background: rgba(122,162,255,0.12);
+    }
+
+    /* Modal */
+    .modalBack{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,0.55);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .modal{
+      width:min(460px, 100%);
+      background: linear-gradient(180deg, rgba(18,20,32,0.98), rgba(14,16,26,0.98));
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55);
+    }
+    .modal h3{ margin:0 0 8px; font-size:15px; font-weight:900; }
+    .field{ display:grid; gap:6px; margin-top:10px; }
+    .field label{ font-size:12px; font-weight:800; color:var(--muted); }
+    .field input, .field textarea, .field select{
+      width:100%;
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 11px 12px;
+      outline:none;
+    }
+    textarea{ min-height: 86px; resize: vertical; }
+    .modal .btnrow{ display:flex; gap:10px; margin-top:12px; }
+    .right{ margin-left:auto; }
+    .hide{ display:none !important; }
+
+    /* Timer panel */
+    .timerBox{
+      display:grid; gap:10px;
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:18px;
+      padding:12px;
+      background: rgba(0,0,0,0.18);
+    }
+    .timerTop{
+      display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    }
+    .timerTitle{ font-weight:900; font-size:14px; }
+    .timerSub{ font-size:12px; color:var(--muted); margin-top:3px; }
+    .timeLeft{ font-size:26px; font-weight:950; letter-spacing:0.5px; }
+    .progress{
+      height:10px; border-radius:999px;
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.10);
+      overflow:hidden;
+    }
+    .bar{ height:100%; width:0%; background: rgba(122,162,255,0.80); }
+    .note{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="titleblock">
+        <div class="h1">Stability System</div>
+        <div class="sub" id="subline">Loading…</div>
+      </div>
+      <div class="pill" title="Stability Score prioritizes re-entry and engagement over perfection.">
+        <span class="dot"></span>
+        <span><span id="scoreVal">—</span> / 100</span>
+      </div>
+    </div>
+
+    <div id="view-today" class="grid"></div>
+    <div id="view-start" class="grid hide"></div>
+    <div id="view-tasks" class="grid hide"></div>
+    <div id="view-habits" class="grid hide"></div>
+    <div id="view-insights" class="grid hide"></div>
+  </div>
+
+  <div class="nav">
+    <div class="wrap">
+      <div class="tab active" data-tab="today">Today</div>
+      <div class="tab" data-tab="start">Start</div>
+      <div class="tab" data-tab="tasks">Tasks</div>
+      <div class="tab" data-tab="habits">Habits</div>
+      <div class="tab" data-tab="insights">Insights</div>
+    </div>
+  </div>
+
+  <div class="modalBack" id="modalBack">
+    <div class="modal" id="modal"></div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================
+     Storage + helpers
+  ========================= */
+  const KEY = "stability_system_v1";
+  const todayKey = () => new Date().toISOString().slice(0,10); // YYYY-MM-DD (local-ish, good enough for v1)
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  function loadState(){
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      try { return JSON.parse(raw); } catch(e){}
+    }
+    // Defaults designed to be conservative and usable out of the box
+    const s = {
+      createdAt: Date.now(),
+      settings: {
+        coreHabitTarget: 2,       // number of core habits required daily (re-entry may reduce)
+        habitMinMinutes: 2,       // default minimum per habit
+        taskTouchMinutes: 5,      // daily "touch" requirement for tasks
+        creditsCap: 5,
+        creditExpiryDays: 7,
+        creditUnitMinutes: 30,    // 1 credit = 30 min permission unit
+        reentryAfterMiss: true,
+        reentryHabitTarget: 1,    // reduced daily target after miss
+        reentryTaskTouchMinutes: 2
+      },
+      habits: [
+        { id: uid(), name: "Health: Move", category:"Health", minMinutes:2, note:"Put shoes on and walk / mobility.", isCore:true, ifThen:"If I feel resistance, then I do 2 minutes immediately." },
+        { id: uid(), name: "School/Work: Start", category:"Work", minMinutes:2, note:"Open the key doc and do the first tiny step.", isCore:true, ifThen:"If I open my laptop, then I start for 2 minutes." },
+        { id: uid(), name: "Admin: Check-in", category:"Admin", minMinutes:2, note:"Open inbox or checklist; touch one item.", isCore:false, ifThen:"If I finish breakfast, then I do a 2-minute admin touch." }
+      ],
+      tasks: [
+        { id: uid(), name:"Quarterly report (example)", importance:3, deadline:null, initiation:"Open the report file and write the first header.", note:"Touching this breaks the avoidance loop.", createdAt: Date.now(), completedAt:null },
+        { id: uid(), name:"Call / email (example)", importance:2, deadline:null, initiation:"Open contacts and draft the first sentence.", note:"Do not negotiate; just touch.", createdAt: Date.now(), completedAt:null }
+      ],
+      rewards: [
+        { id: uid(), name:"Gaming", unitMinutes:30, costCredits:1, dailyMaxUses:2 },
+        { id: uid(), name:"YouTube / browsing", unitMinutes:30, costCredits:1, dailyMaxUses:2 },
+        { id: uid(), name:"Show (1 episode)", unitMinutes:45, costCredits:1, dailyMaxUses:1 }
+      ],
+      credits: [], // {id, earnedAt, expiresAt, sourceDay, source:"tier1|tier2", spentAt, spendNote}
+      logs: {
+        days: {
+          // [YYYY-MM-DD]: { coreInitiations: {habitId: count}, taskTouches: {taskId: minutes}, completions: {taskId:true}, spent: [{rewardId, minutes, credits}] }
+        }
+      }
+    };
+    saveState(s);
+    return s;
+  }
+
+  function saveState(s){
+    localStorage.setItem(KEY, JSON.stringify(s));
+  }
+
+  const state = loadState();
+
+  function getDayLog(day = todayKey()){
+    state.logs.days[day] ||= { coreInitiations:{}, taskTouches:{}, taskTouchAnyMinutes:0, completedTasks:{}, spent:[], notes:[] };
+    return state.logs.days[day];
+  }
+
+  function isCreditValid(c){
+    return !c.spentAt && c.expiresAt > Date.now();
+  }
+
+  function availableCredits(){
+    // prune expired
+    const now = Date.now();
+    state.credits = state.credits.filter(c => c.spentAt || c.expiresAt > now);
+    return state.credits.filter(isCreditValid).length;
+  }
+
+  function dailySpentCount(day, rewardId){
+    const log = getDayLog(day);
+    return log.spent.filter(x => x.rewardId === rewardId).length;
+  }
+
+  function fmtDate(d){
+    const dt = new Date(d);
+    return dt.toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric", year:"numeric" });
+  }
+
+  function fmtTimeLeft(sec){
+    const m = Math.floor(sec/60);
+    const s = sec%60;
+    return `${m}:${String(s).padStart(2,"0")}`;
+  }
+
+  /* =========================
+     Stability Score
+     - Incentivize initiation + re-entry
+  ========================= */
+  function computeStabilityScore(day = todayKey()){
+    const log = getDayLog(day);
+    const settings = state.settings;
+
+    const coreHabits = state.habits.filter(h => h.isCore);
+    const requiredCore = getRequiredCoreCount(day);
+
+    let coreInitiatedCount = 0;
+    for(const h of coreHabits){
+      if((log.coreInitiations[h.id] || 0) >= 1) coreInitiatedCount++;
+    }
+    const corePart = requiredCore === 0 ? 40 : Math.round(40 * clamp(coreInitiatedCount / requiredCore, 0, 1));
+
+    const touchReq = getRequiredTaskTouchMinutes(day);
+    const touchDone = clamp(log.taskTouchAnyMinutes / touchReq, 0, 1);
+    const taskPart = Math.round(30 * touchDone);
+
+    // Recovery: if you missed yesterday’s tier1 but did something today, bonus
+    const y = new Date(); y.setDate(y.getDate()-1);
+    const yKey = y.toISOString().slice(0,10);
+    const yLog = state.logs.days[yKey];
+    const missedYesterday = yLog ? !isTier1Met(yKey) : false;
+    const didSomethingToday = coreInitiatedCount > 0 || log.taskTouchAnyMinutes > 0;
+    const recoveryPart = (missedYesterday && didSomethingToday) ? 15 : 0;
+
+    // Anti-perfectionism: small bonus for not overloading (caps)
+    const bonusPart = 15; // baseline; we avoid punitive scoring
+
+    return clamp(corePart + taskPart + recoveryPart + bonusPart, 0, 100);
+  }
+
+  function isTier1Met(day){
+    const log = getDayLog(day);
+    const requiredCore = getRequiredCoreCount(day);
+    const coreHabits = state.habits.filter(h => h.isCore);
+    let coreInitiatedCount = 0;
+    for(const h of coreHabits){
+      if((log.coreInitiations[h.id] || 0) >= 1) coreInitiatedCount++;
+    }
+    return coreInitiatedCount >= requiredCore && requiredCore > 0;
+  }
+
+  function isTier2Met(day){
+    const log = getDayLog(day);
+    const req = getRequiredTaskTouchMinutes(day);
+    return log.taskTouchAnyMinutes >= req;
+  }
+
+  function getRequiredCoreCount(day){
+    const settings = state.settings;
+    if(!settings.reentryAfterMiss) return settings.coreHabitTarget;
+    const y = new Date(day+"T12:00:00"); y.setDate(y.getDate()-1);
+    const yKey = y.toISOString().slice(0,10);
+    const yLog = state.logs.days[yKey];
+    if(!yLog) return settings.coreHabitTarget;
+    // if yesterday tier1 missed, re-entry today
+    if(!isTier1Met(yKey)) return settings.reentryHabitTarget;
+    return settings.coreHabitTarget;
+  }
+
+  function getRequiredTaskTouchMinutes(day){
+    const settings = state.settings;
+    if(!settings.reentryAfterMiss) return settings.taskTouchMinutes;
+    const y = new Date(day+"T12:00:00"); y.setDate(y.getDate()-1);
+    const yKey = y.toISOString().slice(0,10);
+    const yLog = state.logs.days[yKey];
+    if(!yLog) return settings.taskTouchMinutes;
+    if(!isTier1Met(yKey)) return settings.reentryTaskTouchMinutes;
+    return settings.taskTouchMinutes;
+  }
+
+  /* =========================
+     Task selection algorithm
+     - Coherent: importance + deadline + avoidance age
+  ========================= */
+  function selectNextTaskForTouch(){
+    const now = Date.now();
+    const openTasks = state.tasks.filter(t => !t.completedAt);
+
+    if(openTasks.length === 0) return null;
+
+    const day = todayKey();
+    const log = getDayLog(day);
+
+    // compute "last touched" across history for each task
+    function lastTouchedAt(taskId){
+      let last = 0;
+      for(const [d, l] of Object.entries(state.logs.days)){
+        const mins = (l.taskTouches && l.taskTouches[taskId]) ? l.taskTouches[taskId] : 0;
+        if(mins > 0){
+          const ts = new Date(d+"T12:00:00").getTime();
+          if(ts > last) last = ts;
+        }
+      }
+      return last;
+    }
+
+    function daysUntilDeadline(t){
+      if(!t.deadline) return null;
+      const dl = new Date(t.deadline+"T23:59:59").getTime();
+      const diff = Math.ceil((dl - now)/(1000*60*60*24));
+      return diff;
+    }
+
+    const scored = openTasks.map(t => {
+      const imp = clamp(Number(t.importance||0),0,3);
+      const last = lastTouchedAt(t.id);
+      const avoidedDays = last ? Math.floor((now - last)/(1000*60*60*24)) : 999;
+      const dLeft = daysUntilDeadline(t);
+      let deadlineScore = 0;
+      if(dLeft !== null){
+        if(dLeft <= 0) deadlineScore = 120;
+        else deadlineScore = clamp(60 - dLeft*10, 0, 60);
+      }
+
+      // Importance dominates; deadline adds urgency; avoidance age adds pressure
+      const score =
+        imp*100 +
+        deadlineScore +
+        clamp(avoidedDays, 0, 30) * 2 +
+        (t.createdAt ? clamp(Math.floor((now - t.createdAt)/(1000*60*60*24)), 0, 60) : 0);
+
+      return { t, score, avoidedDays, dLeft };
+    }).sort((a,b)=>b.score-a.score);
+
+    return scored[0].t;
+  }
+
+  /* =========================
+     Credits (reward permissions)
+  ========================= */
+  function maybeAwardDailyCredits(){
+    const day = todayKey();
+    const log = getDayLog(day);
+
+    // award Tier 1 once/day
+    const tier1Already = state.credits.some(c => c.sourceDay === day && c.source === "tier1");
+    if(isTier1Met(day) && !tier1Already){
+      earnCredit(day, "tier1");
+    }
+
+    // award Tier 2 once/day
+    const tier2Already = state.credits.some(c => c.sourceDay === day && c.source === "tier2");
+    if(isTier1Met(day) && isTier2Met(day) && !tier2Already){
+      earnCredit(day, "tier2");
+    }
+
+    // enforce cap: keep newest credits if over cap
+    const cap = state.settings.creditsCap;
+    const valid = state.credits.filter(c => !c.spentAt).sort((a,b)=>b.earnedAt-a.earnedAt);
+    const spent = state.credits.filter(c => c.spentAt);
+    if(valid.length > cap){
+      const keep = valid.slice(0, cap);
+      state.credits = spent.concat(keep);
+    }
+    saveState(state);
+  }
+
+  function earnCredit(day, source){
+    const now = Date.now();
+    const exp = now + state.settings.creditExpiryDays * 24*60*60*1000;
+    state.credits.push({ id: uid(), earnedAt: now, expiresAt: exp, sourceDay: day, source, spentAt: null, spendNote: null });
+  }
+
+  function spendCredit(rewardId){
+    const day = todayKey();
+    const reward = state.rewards.find(r => r.id === rewardId);
+    if(!reward) return { ok:false, msg:"Reward not found." };
+
+    // must meet Tier 1 (habits gatekeeper)
+    if(!isTier1Met(day)){
+      return { ok:false, msg:"Tier 1 is locked. Initiate your core habits first." };
+    }
+
+    // daily max uses
+    const used = dailySpentCount(day, rewardId);
+    if(used >= reward.dailyMaxUses){
+      return { ok:false, msg:"Daily limit reached for this reward." };
+    }
+
+    // credit availability
+    const needed = reward.costCredits || 1;
+    const valid = state.credits.filter(isCreditValid).sort((a,b)=>a.expiresAt-b.expiresAt);
+    if(valid.length < needed){
+      return { ok:false, msg:"Not enough credits available." };
+    }
+
+    // spend oldest expiring credits first
+    const toSpend = valid.slice(0, needed);
+    const now = Date.now();
+    for(const c of toSpend){
+      c.spentAt = now;
+      c.spendNote = reward.name;
+    }
+
+    const log = getDayLog(day);
+    log.spent.push({ rewardId, minutes: reward.unitMinutes, credits: needed, at: now });
+    saveState(state);
+    return { ok:true, msg:`Unlocked: ${reward.name} (${reward.unitMinutes} min).` };
+  }
+
+  /* =========================
+     Timer engine (single active timer)
+  ========================= */
+  let timer = {
+    active:false,
+    kind:null, // "habit" | "task"
+    refId:null,
+    title:"",
+    sub:"",
+    ifThen:"",
+    totalSec:0,
+    leftSec:0,
+    startedAt:0,
+    interval:null
+  };
+
+  function startTimer({kind, refId, minutes, title, sub, ifThen}){
+    // stop existing
+    stopTimer(false);
+
+    timer.active = true;
+    timer.kind = kind;
+    timer.refId = refId;
+    timer.title = title;
+    timer.sub = sub || "";
+    timer.ifThen = ifThen || "";
+    timer.totalSec = Math.max(10, Math.round(minutes*60));
+    timer.leftSec = timer.totalSec;
+    timer.startedAt = Date.now();
+
+    timer.interval = setInterval(() => {
+      timer.leftSec = Math.max(0, timer.leftSec - 1);
+      renderAll();
+      if(timer.leftSec <= 0){
+        completeTimer();
+      }
+    }, 1000);
+
+    renderAll();
+  }
+
+  function stopTimer(render=true){
+    if(timer.interval) clearInterval(timer.interval);
+    timer.interval = null;
+    timer.active = false;
+    timer.kind = null;
+    timer.refId = null;
+    timer.totalSec = 0;
+    timer.leftSec = 0;
+    if(render) renderAll();
+  }
+
+  function completeTimer(){
+    const day = todayKey();
+    const log = getDayLog(day);
+
+    const minutes = Math.round(timer.totalSec/60);
+
+    if(timer.kind === "habit"){
+      log.coreInitiations[timer.refId] = (log.coreInitiations[timer.refId] || 0) + 1;
+    } else if(timer.kind === "task"){
+      log.taskTouches[timer.refId] = (log.taskTouches[timer.refId] || 0) + minutes;
+      log.taskTouchAnyMinutes = (log.taskTouchAnyMinutes || 0) + minutes;
+    }
+
+    stopTimer(false);
+    maybeAwardDailyCredits();
+    saveState(state);
+    renderAll();
+    toast("Logged. You showed up. That is the win.");
+  }
+
+  /* =========================
+     UI: rendering + navigation
+  ========================= */
+  const views = {
+    today: document.getElementById("view-today"),
+    start: document.getElementById("view-start"),
+    tasks: document.getElementById("view-tasks"),
+    habits: document.getElementById("view-habits"),
+    insights: document.getElementById("view-insights")
+  };
+  let activeTab = "today";
+
+  function setTab(tab){
+    activeTab = tab;
+    for(const [k, el] of Object.entries(views)){
+      el.classList.toggle("hide", k !== tab);
+    }
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+    renderAll();
+  }
+
+  document.querySelectorAll(".tab").forEach(t => {
+    t.addEventListener("click", () => setTab(t.dataset.tab));
+  });
+
+  function renderHeader(){
+    const day = todayKey();
+    const score = computeStabilityScore(day);
+    document.getElementById("scoreVal").textContent = score;
+
+    const requiredCore = getRequiredCoreCount(day);
+    const touchReq = getRequiredTaskTouchMinutes(day);
+    const sub = `${fmtDate(Date.now())} • Core locks: ${requiredCore} • Task touch: ${touchReq} min • Credits: ${availableCredits()}`;
+    document.getElementById("subline").textContent = sub;
+  }
+
+  function renderTimerPanel(){
+    if(!timer.active) return "";
+    const pct = timer.totalSec ? Math.round(100 * (1 - timer.leftSec/timer.totalSec)) : 0;
+    const ifThen = timer.ifThen ? `<div class="note"><span class="badge warn">If–Then</span> ${escapeHtml(timer.ifThen)}</div>` : "";
+    return `
+      <div class="card">
+        <h2>Active Sprint</h2>
+        <div class="timerBox">
+          <div class="timerTop">
+            <div>
+              <div class="timerTitle">${escapeHtml(timer.title)}</div>
+              <div class="timerSub">${escapeHtml(timer.sub)}</div>
+            </div>
+            <div class="timeLeft">${fmtTimeLeft(timer.leftSec)}</div>
+          </div>
+          <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
+          ${ifThen}
+          <div class="row" style="margin-top:6px;">
+            <button class="btn small bad" onclick="APP.stopTimer()">Stop</button>
+            <button class="btn small warn right" onclick="APP.completeTimer()">Finish now</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderToday(){
+    const day = todayKey();
+    const log = getDayLog(day);
+
+    const coreHabits = state.habits.filter(h => h.isCore);
+    const requiredCore = getRequiredCoreCount(day);
+
+    // how many core initiated today
+    let coreInitiated = 0;
+    for(const h of coreHabits){
+      if((log.coreInitiations[h.id] || 0) >= 1) coreInitiated++;
+    }
+    const tier1 = coreInitiated >= requiredCore && requiredCore > 0;
+    const touchReq = getRequiredTaskTouchMinutes(day);
+    const touched = log.taskTouchAnyMinutes || 0;
+    const tier2 = tier1 && touched >= touchReq;
+
+    const nextTask = selectNextTaskForTouch();
+
+    const locksHtml = coreHabits.map(h => {
+      const done = (log.coreInitiations[h.id] || 0) >= 1;
+      const badge = done ? `<span class="badge good">Initiated</span>` : `<span class="badge bad">Locked</span>`;
+      const mins = h.minMinutes ?? state.settings.habitMinMinutes;
+      return `
+        <div class="item">
+          <div class="top">
+            <div>
+              <div class="name">${escapeHtml(h.name)}</div>
+              <div class="muted2">Minimum: ${mins} min • ${escapeHtml(h.note || "")}</div>
+            </div>
+            ${badge}
+          </div>
+          <div class="meta">
+            <span class="badge">${escapeHtml(h.category || "Core")}</span>
+            ${h.ifThen ? `<span class="badge warn">If–Then set</span>` : ``}
+          </div>
+          <div class="actions">
+            <button class="btn small primary" onclick="APP.startHabit('${h.id}')">${done ? "Start again" : `Start ${mins}:00`}</button>
+            <button class="btn small" onclick="APP.editHabit('${h.id}')">Edit</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const taskCard = (() => {
+      if(!nextTask){
+        return `
+          <div class="item">
+            <div class="top">
+              <div>
+                <div class="name">Task Touch</div>
+                <div class="muted2">No open tasks. Add a task to keep the system anchored in reality.</div>
+              </div>
+              <span class="badge warn">Empty</span>
+            </div>
+            <div class="actions">
+              <button class="btn small primary" onclick="APP.openAddTask()">Add Task</button>
+            </div>
+          </div>
+        `;
+      }
+      const impBadge = importanceBadge(nextTask.importance);
+      const mins = touchReq;
+      const tDone = (log.taskTouches[nextTask.id] || 0) >= mins;
+      const status = tDone ? `<span class="badge good">Touched</span>` : `<span class="badge bad">Untouched</span>`;
+      const dl = nextTask.deadline ? `<span class="badge warn">Due ${escapeHtml(nextTask.deadline)}</span>` : `<span class="badge">No deadline</span>`;
+      return `
+        <div class="item">
+          <div class="top">
+            <div>
+              <div class="name">Task Touch (${mins} min)</div>
+              <div class="muted2"><b>${escapeHtml(nextTask.name)}</b> • Initiation: ${escapeHtml(nextTask.initiation || "Define the first step.")}</div>
+            </div>
+            ${status}
+          </div>
+          <div class="meta">
+            ${impBadge}
+            ${dl}
+          </div>
+          <div class="actions">
+            <button class="btn small warn" onclick="APP.startTaskTouch('${nextTask.id}')">Start ${mins}:00</button>
+            <button class="btn small" onclick="APP.editTask('${nextTask.id}')">Edit</button>
+            <button class="btn small good" onclick="APP.markTaskComplete('${nextTask.id}')">Complete</button>
+          </div>
+        </div>
+      `;
+    })();
+
+    const rewardCard = (() => {
+      maybeAwardDailyCredits();
+      const credits = availableCredits();
+
+      // Gate visibility: rewards shown only after Tier 1
+      if(!tier1){
+        return `
+          <div class="card">
+            <h2>Reward Access</h2>
+            <div class="muted">Locked. Initiate your core habits to unlock Tier 1. The win is starting, not finishing.</div>
+            <div class="sep"></div>
+            <div class="kpiRow">
+              <div class="kpi"><div class="v">${coreInitiated}/${requiredCore}</div><div class="l">Core locks</div></div>
+              <div class="kpi"><div class="v">${touched}/${touchReq}</div><div class="l">Task touch</div></div>
+              <div class="kpi"><div class="v">${credits}</div><div class="l">Credits</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Tier 1 met: show rewards; Tier 2 increases earning but not required to spend
+      const rewardList = state.rewards.map(r => {
+        const used = dailySpentCount(day, r.id);
+        const disabled = used >= r.dailyMaxUses ? "disabled" : "";
+        return `
+          <div class="item">
+            <div class="top">
+              <div>
+                <div class="name">${escapeHtml(r.name)}</div>
+                <div class="muted2">${r.costCredits} credit • ${r.unitMinutes} min • daily max ${r.dailyMaxUses} • used ${used}</div>
+              </div>
+              <span class="badge">${tier2 ? "Tier 2 eligible" : "Tier 1 unlocked"}</span>
+            </div>
+            <div class="actions">
+              <button class="btn small good" ${disabled} onclick="APP.spendReward('${r.id}')">Spend 1 credit</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="card">
+          <h2>Reward Access</h2>
+          <div class="muted">
+            Credits are permission units. You can only spend them after Tier 1 (core initiation). Tier 2 earns an extra credit, but never creates unlimited access.
+          </div>
+          <div class="sep"></div>
+          <div class="kpiRow">
+            <div class="kpi"><div class="v">${tier1 ? "Unlocked" : "Locked"}</div><div class="l">Tier 1</div></div>
+            <div class="kpi"><div class="v">${tier2 ? "Unlocked" : "Optional"}</div><div class="l">Tier 2</div></div>
+            <div class="kpi"><div class="v">${credits}</div><div class="l">Credits available</div></div>
+          </div>
+          <div class="sep"></div>
+          <div class="list">${rewardList}</div>
+        </div>
+      `;
+    })();
+
+    const timerPanel = renderTimerPanel();
+
+    const quickActions = `
+      <div class="card">
+        <h2>Quick Actions</h2>
+        <div class="row">
+          <button class="btn small primary" onclick="APP.openAddHabit()">Add Habit</button>
+          <button class="btn small primary" onclick="APP.openAddTask()">Add Task</button>
+          <button class="btn small" onclick="APP.openSettings()">Settings</button>
+        </div>
+        <div class="sep"></div>
+        <div class="muted2">
+          Rule: You are never required to finish. You are required to initiate. If you feel resistance, shrink the step—not your standards.
+        </div>
+      </div>
+    `;
+
+    return `
+      ${timerPanel}
+      <div class="card">
+        <h2>Daily Locks (Core Habits)</h2>
+        <div class="muted">Initiate ${requiredCore} core habits to unlock Tier 1. Re-entry mode automatically reduces requirements after a missed day.</div>
+        <div class="sep"></div>
+        <div class="list">${locksHtml}</div>
+      </div>
+
+      <div class="card">
+        <h2>Task Touch (Obligation Layer)</h2>
+        <div class="muted">Tasks do not need completion to keep the system alive. They must be touched to break avoidance.</div>
+        <div class="sep"></div>
+        ${taskCard}
+      </div>
+
+      ${rewardCard}
+      ${quickActions}
+    `;
+  }
+
+  function renderStart(){
+    const day = todayKey();
+    const requiredCore = getRequiredCoreCount(day);
+    const touchReq = getRequiredTaskTouchMinutes(day);
+    const log = getDayLog(day);
+
+    // determine what Start should offer
+    const coreHabits = state.habits.filter(h => h.isCore);
+    let coreInitiated = 0;
+    for(const h of coreHabits){
+      if((log.coreInitiations[h.id] || 0) >= 1) coreInitiated++;
+    }
+    const tier1 = coreInitiated >= requiredCore && requiredCore > 0;
+
+    const primaryText = !tier1
+      ? "Your next move is a core initiation. No negotiation—just start."
+      : "Your next move is a task touch. Engage reality for a few minutes, then you can stop.";
+
+    const timeButtons = [2,5,10,25].map(m => {
+      return `<button class="btn full primary" onclick="APP.startFlow(${m})">Start (${m} min available)</button>`;
+    }).join("");
+
+    return `
+      ${renderTimerPanel()}
+      <div class="card">
+        <h2>Start</h2>
+        <div class="muted">${primaryText}</div>
+        <div class="sep"></div>
+        <div class="list">${timeButtons}</div>
+        <div class="sep"></div>
+        <div class="muted2">
+          This screen is intentionally minimal. Choice is a trigger for avoidance. You pick time; the system picks the action.
+        </div>
+      </div>
+      <div class="card">
+        <h2>What Start will pick</h2>
+        <div class="muted2">
+          <b>If Tier 1 locked:</b> next incomplete core habit (minimum version).<br/>
+          <b>If Tier 1 unlocked:</b> highest-pressure open task (importance, deadline, time avoided).<br/>
+          <b>If all complete:</b> optional bonus—only if you want it.
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTasks(){
+    const open = state.tasks.filter(t => !t.completedAt);
+    const done = state.tasks.filter(t => t.completedAt);
+
+    const listTask = (t) => {
+      const imp = importanceBadge(t.importance);
+      const dl = t.deadline ? `<span class="badge warn">Due ${escapeHtml(t.deadline)}</span>` : `<span class="badge">No deadline</span>`;
+      return `
+        <div class="item">
+          <div class="top">
+            <div>
+              <div class="name">${escapeHtml(t.name)}</div>
+              <div class="muted2">Initiation: ${escapeHtml(t.initiation || "Define the first step.")}</div>
+            </div>
+            ${t.completedAt ? `<span class="badge good">Completed</span>` : `<span class="badge bad">Open</span>`}
+          </div>
+          <div class="meta">
+            ${imp}
+            ${dl}
+          </div>
+          <div class="actions">
+            <button class="btn small warn" onclick="APP.startTaskTouch('${t.id}')">Touch</button>
+            <button class="btn small" onclick="APP.editTask('${t.id}')">Edit</button>
+            ${t.completedAt ? `<button class="btn small" onclick="APP.reopenTask('${t.id}')">Reopen</button>` : `<button class="btn small good" onclick="APP.markTaskComplete('${t.id}')">Complete</button>`}
+            <button class="btn small bad" onclick="APP.deleteTask('${t.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    };
+
+    return `
+      ${renderTimerPanel()}
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0;">Tasks</h2>
+          <button class="btn small primary" onclick="APP.openAddTask()">Add</button>
+        </div>
+        <div class="muted">Each task must have an initiation step. You are training “touching reality,” not waiting for motivation.</div>
+        <div class="sep"></div>
+
+        <div class="muted2"><b>Open</b></div>
+        <div class="list">${open.length ? open.map(listTask).join("") : `<div class="muted2">No open tasks.</div>`}</div>
+
+        <div class="sep"></div>
+        <div class="muted2"><b>Completed</b></div>
+        <div class="list">${done.length ? done.slice(-8).reverse().map(listTask).join("") : `<div class="muted2">No completed tasks yet.</div>`}</div>
+      </div>
+    `;
+  }
+
+  function renderHabits(){
+    const listHabit = (h) => {
+      const mins = h.minMinutes ?? state.settings.habitMinMinutes;
+      return `
+        <div class="item">
+          <div class="top">
+            <div>
+              <div class="name">${escapeHtml(h.name)}</div>
+              <div class="muted2">${escapeHtml(h.category || "General")} • Minimum ${mins} min</div>
+            </div>
+            ${h.isCore ? `<span class="badge good">Core</span>` : `<span class="badge">Optional</span>`}
+          </div>
+          <div class="meta">
+            ${h.ifThen ? `<span class="badge warn">If–Then set</span>` : `<span class="badge">No If–Then</span>`}
+          </div>
+          <div class="actions">
+            <button class="btn small primary" onclick="APP.startHabit('${h.id}')">Start</button>
+            <button class="btn small" onclick="APP.editHabit('${h.id}')">Edit</button>
+            <button class="btn small bad" onclick="APP.deleteHabit('${h.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    };
+
+    return `
+      ${renderTimerPanel()}
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0;">Habits</h2>
+          <button class="btn small primary" onclick="APP.openAddHabit()">Add</button>
+        </div>
+        <div class="muted">Core habits gate rewards. Optional habits are bonus and should not raise your baseline.</div>
+        <div class="sep"></div>
+        <div class="list">${state.habits.map(listHabit).join("")}</div>
+      </div>
+      <div class="card">
+        <h2>Rewards (edit)</h2>
+        <div class="muted2">Keep rewards bounded. You are rationing permission, not celebrating effort.</div>
+        <div class="sep"></div>
+        <div class="list">
+          ${state.rewards.map(r => `
+            <div class="item">
+              <div class="top">
+                <div>
+                  <div class="name">${escapeHtml(r.name)}</div>
+                  <div class="muted2">${r.costCredits} credit • ${r.unitMinutes} min • daily max ${r.dailyMaxUses}</div>
+                </div>
+                <span class="badge">Reward</span>
+              </div>
+              <div class="actions">
+                <button class="btn small" onclick="APP.editReward('${r.id}')">Edit</button>
+                <button class="btn small bad" onclick="APP.deleteReward('${r.id}')">Delete</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="sep"></div>
+        <button class="btn full primary" onclick="APP.openAddReward()">Add reward option</button>
+      </div>
+    `;
+  }
+
+  function renderInsights(){
+    const day = todayKey();
+    const log = getDayLog(day);
+    const credits = availableCredits();
+    const tier1 = isTier1Met(day);
+    const tier2 = isTier2Met(day);
+
+    // Simple 7-day view
+    const days = [];
+    for(let i=6; i>=0; i--){
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const k = d.toISOString().slice(0,10);
+      const sc = computeStabilityScore(k);
+      const t1 = isTier1Met(k);
+      const t2 = isTier2Met(k);
+      days.push({k, sc, t1, t2});
+    }
+
+    const weekHtml = days.map(x => {
+      const badge = x.t1 ? (x.t2 ? `<span class="badge good">T1+T2</span>` : `<span class="badge warn">T1</span>`) : `<span class="badge bad">Miss</span>`;
+      return `
+        <div class="item">
+          <div class="top">
+            <div>
+              <div class="name">${escapeHtml(x.k)}</div>
+              <div class="muted2">Score ${x.sc} / 100</div>
+            </div>
+            ${badge}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="card">
+        <h2>Today</h2>
+        <div class="kpiRow">
+          <div class="kpi"><div class="v">${computeStabilityScore(day)}</div><div class="l">Stability</div></div>
+          <div class="kpi"><div class="v">${tier1 ? "Yes" : "No"}</div><div class="l">Tier 1</div></div>
+          <div class="kpi"><div class="v">${credits}</div><div class="l">Credits</div></div>
+        </div>
+        <div class="sep"></div>
+        <div class="muted2">
+          Focus metric: re-entry speed. A miss is not failure; staying missed is the problem.
+        </div>
+      </div>
+      <div class="card">
+        <h2>Last 7 Days</h2>
+        <div class="list">${weekHtml}</div>
+      </div>
+      <div class="card">
+        <h2>Credits (details)</h2>
+        <div class="muted2">Credits expire to prevent hoarding and binge cycles.</div>
+        <div class="sep"></div>
+        <div class="list">
+          ${
+            state.credits
+              .slice()
+              .sort((a,b)=>b.earnedAt-a.earnedAt)
+              .slice(0,12)
+              .map(c => {
+                const status = c.spentAt ? `<span class="badge">Spent</span>` : (c.expiresAt > Date.now() ? `<span class="badge good">Valid</span>` : `<span class="badge bad">Expired</span>`);
+                return `
+                  <div class="item">
+                    <div class="top">
+                      <div>
+                        <div class="name">${escapeHtml(c.source.toUpperCase())} • ${escapeHtml(c.sourceDay)}</div>
+                        <div class="muted2">Earned ${new Date(c.earnedAt).toLocaleString()} • Expires ${new Date(c.expiresAt).toLocaleDateString()}</div>
+                      </div>
+                      ${status}
+                    </div>
+                  </div>
+                `;
+              }).join("")
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAll(){
+    renderHeader();
+    views.today.innerHTML = renderToday();
+    views.start.innerHTML = renderStart();
+    views.tasks.innerHTML = renderTasks();
+    views.habits.innerHTML = renderHabits();
+    views.insights.innerHTML = renderInsights();
+  }
+
+  /* =========================
+     Modals + Forms
+  ========================= */
+  const modalBack = document.getElementById("modalBack");
+  const modalEl = document.getElementById("modal");
+
+  function openModal(html){
+    modalEl.innerHTML = html;
+    modalBack.style.display = "flex";
+  }
+  function closeModal(){
+    modalBack.style.display = "none";
+    modalEl.innerHTML = "";
+  }
+  modalBack.addEventListener("click", (e) => {
+    if(e.target === modalBack) closeModal();
+  });
+
+  function openAddTask(){
+    openModal(`
+      <h3>Add Task</h3>
+      <div class="muted">Tasks must have an initiation step. If you cannot define the first step, the task is too vague.</div>
+
+      <div class="field">
+        <label>Task name</label>
+        <input id="t_name" placeholder="Quarterly report Q1" />
+      </div>
+
+      <div class="field">
+        <label>Importance (0–3)</label>
+        <select id="t_imp">
+          <option value="3">3 — Critical</option>
+          <option value="2" selected>2 — Important</option>
+          <option value="1">1 — Low</option>
+          <option value="0">0 — Optional</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Deadline (optional, YYYY-MM-DD)</label>
+        <input id="t_deadline" placeholder="2026-01-31" />
+      </div>
+
+      <div class="field">
+        <label>Initiation step (required)</label>
+        <textarea id="t_init" placeholder="Open the report file and write the first header."></textarea>
+      </div>
+
+      <div class="field">
+        <label>Note (optional)</label>
+        <textarea id="t_note" placeholder="Anything you want to remember when resistance hits."></textarea>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn small" onclick="APP.closeModal()">Cancel</button>
+        <button class="btn small primary right" onclick="APP.saveNewTask()">Save</button>
+      </div>
+    `);
+  }
+
+  function saveNewTask(){
+    const name = val("t_name").trim();
+    const imp = Number(val("t_imp"));
+    const deadline = val("t_deadline").trim() || null;
+    const initiation = val("t_init").trim();
+    const note = val("t_note").trim() || "";
+
+    if(!name) return toast("Task needs a name.");
+    if(!initiation) return toast("Task needs an initiation step (required).");
+
+    state.tasks.unshift({ id: uid(), name, importance: clamp(imp,0,3), deadline, initiation, note, createdAt: Date.now(), completedAt:null });
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Task added.");
+  }
+
+  function editTask(id){
+    const t = state.tasks.find(x => x.id === id);
+    if(!t) return;
+    openModal(`
+      <h3>Edit Task</h3>
+      <div class="field">
+        <label>Task name</label>
+        <input id="t_name" value="${escapeAttr(t.name)}" />
+      </div>
+      <div class="field">
+        <label>Importance (0–3)</label>
+        <select id="t_imp">
+          <option value="3" ${Number(t.importance)===3?"selected":""}>3 — Critical</option>
+          <option value="2" ${Number(t.importance)===2?"selected":""}>2 — Important</option>
+          <option value="1" ${Number(t.importance)===1?"selected":""}>1 — Low</option>
+          <option value="0" ${Number(t.importance)===0?"selected":""}>0 — Optional</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Deadline (optional, YYYY-MM-DD)</label>
+        <input id="t_deadline" value="${escapeAttr(t.deadline || "")}" />
+      </div>
+      <div class="field">
+        <label>Initiation step (required)</label>
+        <textarea id="t_init">${escapeHtml(t.initiation || "")}</textarea>
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <textarea id="t_note">${escapeHtml(t.note || "")}</textarea>
+      </div>
+      <div class="btnrow">
+        <button class="btn small bad" onclick="APP.deleteTask('${t.id}', true)">Delete</button>
+        <button class="btn small" onclick="APP.closeModal()">Close</button>
+        <button class="btn small primary right" onclick="APP.saveTaskEdits('${t.id}')">Save</button>
+      </div>
+    `);
+  }
+
+  function saveTaskEdits(id){
+    const t = state.tasks.find(x => x.id === id);
+    if(!t) return;
+    const name = val("t_name").trim();
+    const initiation = val("t_init").trim();
+    if(!name) return toast("Task needs a name.");
+    if(!initiation) return toast("Task needs an initiation step.");
+    t.name = name;
+    t.importance = clamp(Number(val("t_imp")),0,3);
+    t.deadline = val("t_deadline").trim() || null;
+    t.initiation = initiation;
+    t.note = val("t_note").trim() || "";
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Saved.");
+  }
+
+  function deleteTask(id, fromModal=false){
+    const idx = state.tasks.findIndex(x => x.id === id);
+    if(idx < 0) return;
+    state.tasks.splice(idx,1);
+    saveState(state);
+    if(fromModal) closeModal();
+    renderAll();
+    toast("Deleted.");
+  }
+
+  function markTaskComplete(id){
+    const t = state.tasks.find(x => x.id === id);
+    if(!t || t.completedAt) return;
+    t.completedAt = Date.now();
+    // optional: completion bonus credit (conservative: only if Tier1 already met today)
+    const day = todayKey();
+    if(isTier1Met(day)){
+      // a completion can grant a credit only if it is importance 3 or 2
+      if(Number(t.importance) >= 2){
+        earnCredit(day, "tier2"); // treat as tier2-style additional, still capped and expiring
+      }
+    }
+    saveState(state);
+    maybeAwardDailyCredits();
+    renderAll();
+    toast("Marked complete.");
+  }
+
+  function reopenTask(id){
+    const t = state.tasks.find(x => x.id === id);
+    if(!t) return;
+    t.completedAt = null;
+    saveState(state);
+    renderAll();
+  }
+
+  function openAddHabit(){
+    openModal(`
+      <h3>Add Habit</h3>
+      <div class="muted">Core habits gate rewards. Keep core habits few and small.</div>
+
+      <div class="field">
+        <label>Habit name</label>
+        <input id="h_name" placeholder="Study: Start" />
+      </div>
+
+      <div class="field">
+        <label>Category</label>
+        <input id="h_cat" placeholder="Work / School / Health" />
+      </div>
+
+      <div class="field">
+        <label>Minimum minutes</label>
+        <input id="h_min" type="number" min="1" max="60" value="${state.settings.habitMinMinutes}" />
+      </div>
+
+      <div class="field">
+        <label>Core habit?</label>
+        <select id="h_core">
+          <option value="true" selected>Yes (gates rewards)</option>
+          <option value="false">No (optional/bonus)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Micro description (what “2 minutes” means)</label>
+        <textarea id="h_note" placeholder="Open the doc and write 1 sentence."></textarea>
+      </div>
+
+      <div class="field">
+        <label>If–Then plan (optional)</label>
+        <textarea id="h_ifthen" placeholder="If I feel resistance, then I start for 2 minutes immediately."></textarea>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn small" onclick="APP.closeModal()">Cancel</button>
+        <button class="btn small primary right" onclick="APP.saveNewHabit()">Save</button>
+      </div>
+    `);
+  }
+
+  function saveNewHabit(){
+    const name = val("h_name").trim();
+    const cat = val("h_cat").trim() || "General";
+    const min = clamp(Number(val("h_min")||state.settings.habitMinMinutes),1,60);
+    const core = val("h_core") === "true";
+    const note = val("h_note").trim() || "";
+    const ifThen = val("h_ifthen").trim() || "";
+    if(!name) return toast("Habit needs a name.");
+    state.habits.push({ id: uid(), name, category: cat, minMinutes: min, note, isCore: core, ifThen });
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Habit added.");
+  }
+
+  function editHabit(id){
+    const h = state.habits.find(x => x.id === id);
+    if(!h) return;
+    openModal(`
+      <h3>Edit Habit</h3>
+      <div class="field">
+        <label>Habit name</label>
+        <input id="h_name" value="${escapeAttr(h.name)}" />
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <input id="h_cat" value="${escapeAttr(h.category || "")}" />
+      </div>
+      <div class="field">
+        <label>Minimum minutes</label>
+        <input id="h_min" type="number" min="1" max="60" value="${escapeAttr(String(h.minMinutes ?? state.settings.habitMinMinutes))}" />
+      </div>
+      <div class="field">
+        <label>Core habit?</label>
+        <select id="h_core">
+          <option value="true" ${(h.isCore)?"selected":""}>Yes (gates rewards)</option>
+          <option value="false" ${(!h.isCore)?"selected":""}>No (optional/bonus)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Micro description</label>
+        <textarea id="h_note">${escapeHtml(h.note || "")}</textarea>
+      </div>
+      <div class="field">
+        <label>If–Then plan (optional)</label>
+        <textarea id="h_ifthen">${escapeHtml(h.ifThen || "")}</textarea>
+      </div>
+      <div class="btnrow">
+        <button class="btn small bad" onclick="APP.deleteHabit('${h.id}', true)">Delete</button>
+        <button class="btn small" onclick="APP.closeModal()">Close</button>
+        <button class="btn small primary right" onclick="APP.saveHabitEdits('${h.id}')">Save</button>
+      </div>
+    `);
+  }
+
+  function saveHabitEdits(id){
+    const h = state.habits.find(x => x.id === id);
+    if(!h) return;
+    const name = val("h_name").trim();
+    if(!name) return toast("Habit needs a name.");
+    h.name = name;
+    h.category = val("h_cat").trim() || "General";
+    h.minMinutes = clamp(Number(val("h_min")||state.settings.habitMinMinutes),1,60);
+    h.isCore = val("h_core") === "true";
+    h.note = val("h_note").trim() || "";
+    h.ifThen = val("h_ifthen").trim() || "";
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Saved.");
+  }
+
+  function deleteHabit(id, fromModal=false){
+    const idx = state.habits.findIndex(x => x.id === id);
+    if(idx < 0) return;
+    state.habits.splice(idx,1);
+    saveState(state);
+    if(fromModal) closeModal();
+    renderAll();
+  }
+
+  function openAddReward(){
+    openModal(`
+      <h3>Add Reward Option</h3>
+      <div class="muted">A reward is bounded permission. Keep units small and limits strict.</div>
+      <div class="field">
+        <label>Name</label>
+        <input id="r_name" placeholder="Gaming" />
+      </div>
+      <div class="field">
+        <label>Unit minutes (what 1 credit unlocks)</label>
+        <input id="r_mins" type="number" min="5" max="180" value="30" />
+      </div>
+      <div class="field">
+        <label>Credits cost</label>
+        <input id="r_cost" type="number" min="1" max="3" value="1" />
+      </div>
+      <div class="field">
+        <label>Daily max uses</label>
+        <input id="r_max" type="number" min="1" max="10" value="2" />
+      </div>
+      <div class="btnrow">
+        <button class="btn small" onclick="APP.closeModal()">Cancel</button>
+        <button class="btn small primary right" onclick="APP.saveNewReward()">Save</button>
+      </div>
+    `);
+  }
+
+  function saveNewReward(){
+    const name = val("r_name").trim();
+    if(!name) return toast("Reward needs a name.");
+    const unitMinutes = clamp(Number(val("r_mins")||30),5,180);
+    const costCredits = clamp(Number(val("r_cost")||1),1,3);
+    const dailyMaxUses = clamp(Number(val("r_max")||2),1,10);
+    state.rewards.push({ id: uid(), name, unitMinutes, costCredits, dailyMaxUses });
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Reward added.");
+  }
+
+  function editReward(id){
+    const r = state.rewards.find(x => x.id === id);
+    if(!r) return;
+    openModal(`
+      <h3>Edit Reward Option</h3>
+      <div class="field">
+        <label>Name</label>
+        <input id="r_name" value="${escapeAttr(r.name)}" />
+      </div>
+      <div class="field">
+        <label>Unit minutes</label>
+        <input id="r_mins" type="number" min="5" max="180" value="${escapeAttr(String(r.unitMinutes))}" />
+      </div>
+      <div class="field">
+        <label>Credits cost</label>
+        <input id="r_cost" type="number" min="1" max="3" value="${escapeAttr(String(r.costCredits))}" />
+      </div>
+      <div class="field">
+        <label>Daily max uses</label>
+        <input id="r_max" type="number" min="1" max="10" value="${escapeAttr(String(r.dailyMaxUses))}" />
+      </div>
+      <div class="btnrow">
+        <button class="btn small bad" onclick="APP.deleteReward('${r.id}', true)">Delete</button>
+        <button class="btn small" onclick="APP.closeModal()">Close</button>
+        <button class="btn small primary right" onclick="APP.saveRewardEdits('${r.id}')">Save</button>
+      </div>
+    `);
+  }
+
+  function saveRewardEdits(id){
+    const r = state.rewards.find(x => x.id === id);
+    if(!r) return;
+    const name = val("r_name").trim();
+    if(!name) return toast("Reward needs a name.");
+    r.name = name;
+    r.unitMinutes = clamp(Number(val("r_mins")||30),5,180);
+    r.costCredits = clamp(Number(val("r_cost")||1),1,3);
+    r.dailyMaxUses = clamp(Number(val("r_max")||2),1,10);
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Saved.");
+  }
+
+  function deleteReward(id, fromModal=false){
+    const idx = state.rewards.findIndex(x => x.id === id);
+    if(idx < 0) return;
+    state.rewards.splice(idx,1);
+    saveState(state);
+    if(fromModal) closeModal();
+    renderAll();
+  }
+
+  function openSettings(){
+    const s = state.settings;
+    openModal(`
+      <h3>Settings</h3>
+      <div class="muted">Keep requirements small. The goal is consistency and re-entry, not intensity.</div>
+
+      <div class="field">
+        <label>Core habits required daily</label>
+        <input id="s_core" type="number" min="1" max="5" value="${escapeAttr(String(s.coreHabitTarget))}" />
+      </div>
+
+      <div class="field">
+        <label>Daily task touch minutes</label>
+        <input id="s_touch" type="number" min="1" max="60" value="${escapeAttr(String(s.taskTouchMinutes))}" />
+      </div>
+
+      <div class="field">
+        <label>Credits cap</label>
+        <input id="s_cap" type="number" min="1" max="20" value="${escapeAttr(String(s.creditsCap))}" />
+      </div>
+
+      <div class="field">
+        <label>Credit expiry (days)</label>
+        <input id="s_exp" type="number" min="1" max="60" value="${escapeAttr(String(s.creditExpiryDays))}" />
+      </div>
+
+      <div class="field">
+        <label>Re-entry mode after a missed day</label>
+        <select id="s_re">
+          <option value="true" ${s.reentryAfterMiss?"selected":""}>On</option>
+          <option value="false" ${!s.reentryAfterMiss?"selected":""}>Off</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Re-entry: core habits required</label>
+        <input id="s_recore" type="number" min="1" max="5" value="${escapeAttr(String(s.reentryHabitTarget))}" />
+      </div>
+
+      <div class="field">
+        <label>Re-entry: task touch minutes</label>
+        <input id="s_retouch" type="number" min="1" max="60" value="${escapeAttr(String(s.reentryTaskTouchMinutes))}" />
+      </div>
+
+      <div class="btnrow">
+        <button class="btn small" onclick="APP.closeModal()">Close</button>
+        <button class="btn small primary right" onclick="APP.saveSettings()">Save</button>
+      </div>
+
+      <div class="sep"></div>
+      <button class="btn full bad" onclick="APP.resetAll()">Reset all data</button>
+    `);
+  }
+
+  function saveSettings(){
+    const s = state.settings;
+    s.coreHabitTarget = clamp(Number(val("s_core")||2),1,5);
+    s.taskTouchMinutes = clamp(Number(val("s_touch")||5),1,60);
+    s.creditsCap = clamp(Number(val("s_cap")||5),1,20);
+    s.creditExpiryDays = clamp(Number(val("s_exp")||7),1,60);
+    s.reentryAfterMiss = val("s_re") === "true";
+    s.reentryHabitTarget = clamp(Number(val("s_recore")||1),1,5);
+    s.reentryTaskTouchMinutes = clamp(Number(val("s_retouch")||2),1,60);
+    saveState(state);
+    closeModal();
+    renderAll();
+    toast("Settings saved.");
+  }
+
+  function resetAll(){
+    if(!confirm("Reset all app data? This cannot be undone.")) return;
+    localStorage.removeItem(KEY);
+    location.reload();
+  }
+
+  function val(id){ return (document.getElementById(id)?.value ?? ""); }
+
+  /* =========================
+     Actions: start flow
+  ========================= */
+  function startHabit(id){
+    const h = state.habits.find(x => x.id === id);
+    if(!h) return;
+    const mins = h.minMinutes ?? state.settings.habitMinMinutes;
+    startTimer({
+      kind:"habit",
+      refId: h.id,
+      minutes: mins,
+      title: h.name,
+      sub: `Minimum version • ${mins} min`,
+      ifThen: h.ifThen || ""
+    });
+    setTab("today");
+  }
+
+  function startTaskTouch(id){
+    const t = state.tasks.find(x => x.id === id);
+    if(!t) return;
+    const day = todayKey();
+    const mins = getRequiredTaskTouchMinutes(day);
+    const ifThen = `If you feel resistance, do the initiation step only: “${t.initiation}”`;
+    startTimer({
+      kind:"task",
+      refId: t.id,
+      minutes: mins,
+      title: t.name,
+      sub: `Task touch • ${mins} min • Initiation: ${t.initiation}`,
+      ifThen
+    });
+    setTab("today");
+  }
+
+  function startFlow(minutesAvailable){
+    const day = todayKey();
+    const log = getDayLog(day);
+
+    // If Tier1 locked: pick next incomplete core habit
+    const requiredCore = getRequiredCoreCount(day);
+    const coreHabits = state.habits.filter(h => h.isCore);
+    let initiated = 0;
+    for(const h of coreHabits){
+      if((log.coreInitiations[h.id] || 0) >= 1) initiated++;
+    }
+    const tier1 = initiated >= requiredCore && requiredCore > 0;
+
+    if(!tier1){
+      const next = coreHabits.find(h => (log.coreInitiations[h.id] || 0) < 1) || coreHabits[0];
+      const mins = Math.min(minutesAvailable, next.minMinutes ?? state.settings.habitMinMinutes);
+      startTimer({
+        kind:"habit",
+        refId: next.id,
+        minutes: mins,
+        title: next.name,
+        sub: `Core initiation • ${mins} min`,
+        ifThen: next.ifThen || ""
+      });
+      setTab("today");
+      return;
+    }
+
+    // Tier1 met: touch next task
+    const task = selectNextTaskForTouch();
+    if(task){
+      const mins = Math.min(minutesAvailable, getRequiredTaskTouchMinutes(day));
+      const ifThen = `If you want to stop, stop after initiation: “${task.initiation}”.`;
+      startTimer({
+        kind:"task",
+        refId: task.id,
+        minutes: mins,
+        title: task.name,
+        sub: `Task touch • ${mins} min • Initiation: ${task.initiation}`,
+        ifThen
+      });
+      setTab("today");
+      return;
+    }
+
+    // No tasks: default bonus habit
+    const bonus = state.habits.find(h => !h.isCore) || coreHabits[0];
+    const mins = Math.min(minutesAvailable, bonus.minMinutes ?? state.settings.habitMinMinutes);
+    startTimer({
+      kind:"habit",
+      refId: bonus.id,
+      minutes: mins,
+      title: bonus.name,
+      sub: `Bonus • ${mins} min`,
+      ifThen: bonus.ifThen || ""
+    });
+    setTab("today");
+  }
+
+  function spendReward(id){
+    const res = spendCredit(id);
+    if(!res.ok) toast(res.msg);
+    else {
+      saveState(state);
+      maybeAwardDailyCredits();
+      renderAll();
+      toast(res.msg);
+    }
+  }
+
+  /* =========================
+     UI helpers
+  ========================= */
+  function importanceBadge(n){
+    const v = clamp(Number(n||0),0,3);
+    if(v === 3) return `<span class="badge bad">3 — Critical</span>`;
+    if(v === 2) return `<span class="badge warn">2 — Important</span>`;
+    if(v === 1) return `<span class="badge">1 — Low</span>`;
+    return `<span class="badge">0 — Optional</span>`;
+  }
+
+  function escapeHtml(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+  function escapeAttr(s){ return escapeHtml(s).replaceAll("\n"," "); }
+
+  // Toast
+  let toastTimer = null;
+  function toast(msg){
+    // minimal toast: reuse modalBack area via quick overlay
+    const id = "toastBox";
+    let el = document.getElementById(id);
+    if(!el){
+      el = document.createElement("div");
+      el.id = id;
+      el.style.position = "fixed";
+      el.style.left = "50%";
+      el.style.bottom = "88px";
+      el.style.transform = "translateX(-50%)";
+      el.style.maxWidth = "460px";
+      el.style.width = "calc(100% - 24px)";
+      el.style.padding = "12px 12px";
+      el.style.borderRadius = "16px";
+      el.style.background = "rgba(18,20,32,0.92)";
+      el.style.border = "1px solid rgba(255,255,255,0.12)";
+      el.style.color = "var(--text)";
+      el.style.boxShadow = "0 12px 40px rgba(0,0,0,0.55)";
+      el.style.zIndex = "60";
+      el.style.fontWeight = "750";
+      el.style.fontSize = "13px";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2600);
+  }
+
+  /* =========================
+     Expose minimal API to UI
+  ========================= */
+  window.APP = {
+    setTab,
+    openAddTask,
+    saveNewTask,
+    editTask,
+    saveTaskEdits,
+    deleteTask,
+    markTaskComplete,
+    reopenTask,
+
+    openAddHabit,
+    saveNewHabit,
+    editHabit,
+    saveHabitEdits,
+    deleteHabit,
+
+    openAddReward,
+    saveNewReward,
+    editReward,
+    saveRewardEdits,
+    deleteReward,
+
+    openSettings,
+    saveSettings,
+    resetAll,
+
+    closeModal,
+
+    startHabit,
+    startTaskTouch,
+    startFlow,
+    spendReward,
+
+    stopTimer: () => stopTimer(true),
+    completeTimer
+  };
+
+  // Initial render
+  maybeAwardDailyCredits();
+  renderAll();
+
+})();
+</script>
+</body>
+</html>
